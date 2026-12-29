@@ -232,3 +232,15 @@
     line-height: 1.5;
   }
 }
+
+/* Phones: nothing smaller than 12px, and no control smaller than 24px. Outside
+   any layer, so it wins over the components' own small-text utilities. */
+@media (max-width: 639px) {
+  :is([class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[10.5px]"], [class*="text-[11px]"]) {
+    font-size: 12px;
+  }
+  button, select {
+    min-width: 24px;
+    min-height: 24px;
+  }
+}
