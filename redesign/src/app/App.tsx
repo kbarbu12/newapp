@@ -174,14 +174,6 @@ function SectionEyebrow({ children, icon }: { children:React.ReactNode; icon?:Re
     </div>
   );
 }
-function MetaStat({ label, children }: { label:string; children:React.ReactNode }) {
-  return (
-    <div className="rounded-lg border border-border bg-[var(--card-2)] px-3 py-2.5 min-w-0">
-      <div className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground mb-1">{label}</div>
-      <div className="text-xs text-foreground break-words">{children}</div>
-    </div>
-  );
-}
 function ProgressRing({ pct, size=36 }: { pct:number; size?:number }) {
   const stroke = 3.5;
   const r = (size-stroke)/2;
@@ -266,7 +258,7 @@ function YouTubeEmbed({ url, autoplay }: { url:string; autoplay:boolean }) {
 
 // ─── QuestDetail ──────────────────────────────────────────────────────────────
 
-function QuestDetail({ quest, onClose, onSave, saved, onComplete, completed, completedAt, completedSteps=[], onToggleStep, hideSpoilers=false, autoplayVideo=false }: { quest:Quest; onClose:()=>void; onSave:(id:number)=>void; saved:boolean; onComplete?:(id:number)=>void; completed:boolean; completedAt?:string; completedSteps?:number[]; onToggleStep?:(stepIdx:number)=>void; hideSpoilers?:boolean; autoplayVideo?:boolean }) {
+function QuestDetail({ quest, onClose, onSave, saved, onComplete, completed, completedAt, completedSteps=[], onToggleStep, hideSpoilers=false, autoplayVideo=false, upNext=[], onOpenQuest, onOpenGame }: { quest:Quest; onClose:()=>void; onSave:(id:number)=>void; saved:boolean; onComplete?:(id:number)=>void; completed:boolean; completedAt?:string; completedSteps?:number[]; onToggleStep?:(stepIdx:number)=>void; hideSpoilers?:boolean; autoplayVideo?:boolean; upNext?:Quest[]; onOpenQuest:(id:number)=>void; onOpenGame:(game:string)=>void }) {
   const meta = GAMES[quest.game];
   const col  = meta?.accent ?? "#c5933a";
   // Steps/tip/reward arrive with the lazily loaded quest details.
@@ -281,65 +273,55 @@ function QuestDetail({ quest, onClose, onSave, saved, onComplete, completed, com
   const showLocation = !!quest.location && !same(quest.location, chapter?.name);
   const showRegion = !!quest.region && !same(quest.region, quest.location) && !(chapter &&
     (same(chapterTerm(quest.game), "Region") || chapter.name.toLowerCase().includes(quest.region.trim().toLowerCase())));
+  const [next, ...related] = upNext;
+  // Mobile-only back/save buttons floating over the video or cover.
+  const floatingButtons = (
+    <div className="sm:hidden absolute top-3 left-3 right-3 flex items-center justify-between z-10">
+      <button onClick={onClose} aria-label="Back" className="w-8 h-8 rounded-full bg-black/50 backdrop-blur text-white flex items-center justify-center">
+        <ChevronLeft size={16}/>
+      </button>
+      <button onClick={()=>onSave(quest.id)} aria-label={saved?"Remove from saved quests":"Save quest"} className="w-8 h-8 rounded-full bg-black/50 backdrop-blur text-white flex items-center justify-center">
+        {saved ? <BookmarkCheck size={15} className="text-primary"/> : <Bookmark size={15}/>}
+      </button>
+    </div>
+  );
   return (
     <div className="overflow-y-auto overflow-x-hidden relative">
-      {quest.video ? (
-        /* ── Video hero ─────────────────────────────────────────────── */
-        <div className="relative">
-          {/* Desktop header row: play chip + label (left), disclaimer (right).
-              pr-10 keeps the disclaimer clear of the absolute close button. */}
-          <div className="hidden sm:flex items-center justify-between gap-4 px-6 pt-5 pr-10 mb-3">
-            <div className="flex items-center gap-2 shrink-0">
+      {/* Phones stack video → quest → sidebar. From md up the video heads the
+          sidebar instead, so the steps start on the first screen. */}
+      <div className="grid md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-[auto_1fr] md:gap-x-6 md:p-6">
+        <div className="min-w-0 sm:px-6 sm:pt-5 md:p-0 md:col-start-2 md:row-start-1">
+          {quest.video ? (<>
+            {/* pr-10 keeps the label clear of the absolute close button. */}
+            <div className="hidden sm:flex items-center gap-2 pr-10 mb-3">
               <span className="w-[22px] h-[22px] rounded-[5px] bg-red-600 inline-flex items-center justify-center text-white"><Youtube size={13}/></span>
               <span className="text-xs font-bold tracking-[0.16em] uppercase text-text-hi">Watch Walkthrough</span>
             </div>
-            <span className="text-[11px] text-muted-foreground text-right">Video by its respective creator — not affiliated with RPG Quest Guide.</span>
-          </div>
-
-          {/* Player: full-bleed on mobile, padded on desktop */}
-          <div className="relative sm:px-6">
-            <YouTubeEmbed url={quest.video} autoplay={autoplayVideo}/>
-            {/* Mobile-only floating back/save buttons overlaid on the video */}
-            <div className="sm:hidden absolute top-3 left-3 right-3 flex items-center justify-between z-10">
-              <button onClick={onClose} aria-label="Back" className="w-8 h-8 rounded-full bg-black/50 backdrop-blur text-white flex items-center justify-center">
-                <ChevronLeft size={16}/>
-              </button>
-              <button onClick={()=>onSave(quest.id)} aria-label={saved?"Remove from saved quests":"Save quest"} className="w-8 h-8 rounded-full bg-black/50 backdrop-blur text-white flex items-center justify-center">
-                {saved ? <BookmarkCheck size={15} className="text-primary"/> : <Bookmark size={15}/>}
-              </button>
+            <div className="relative">
+              <YouTubeEmbed url={quest.video} autoplay={autoplayVideo}/>
+              {floatingButtons}
             </div>
-          </div>
-
-          <div className="px-4 sm:px-6 mt-3">
-            <a href={quest.video} target="_blank" rel="noopener noreferrer" aria-label="Watch on YouTube (opens in a new tab)" className="inline-flex items-center gap-1.5 text-xs text-red-400 hover:underline">
-              <Youtube size={14}/> Watch on YouTube <span aria-hidden="true">↗</span>
-            </a>
-          </div>
+            <div className="px-4 sm:px-0 mt-2 flex flex-col gap-1">
+              <a href={quest.video} target="_blank" rel="noopener noreferrer" aria-label="Watch on YouTube (opens in a new tab)" className="self-start inline-flex items-center gap-1.5 text-xs text-red-400 hover:underline">
+                <Youtube size={14}/> Watch on YouTube <span aria-hidden="true">↗</span>
+              </a>
+              <span className="hidden sm:block text-[11px] text-muted-foreground">Video by its respective creator — not affiliated with RPG Quest Guide.</span>
+            </div>
+          </>) : (
+            /* Cover banner (quests without a video) */
+            <div className="relative h-40 overflow-hidden sm:rounded-lg">
+              {meta?.cover && (<>
+                <img src={meta.cover} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-110"/>
+                <img src={meta.cover} alt={quest.game} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-full w-auto"/>
+              </>)}
+              <div className="absolute inset-0" style={{background:"linear-gradient(to top,var(--card),transparent 70%)"}}/>
+              {floatingButtons}
+            </div>
+          )}
         </div>
-      ) : (
-        /* ── Cover banner (quests without a video) ──────────────────── */
-        <div className="relative h-40 overflow-hidden rounded-t-lg">
-          {meta?.cover && (<>
-            <img src={meta.cover} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-110"/>
-            <img src={meta.cover} alt={quest.game} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-full w-auto"/>
-          </>)}
-          <div className="absolute inset-0" style={{background:"linear-gradient(to top,var(--card),transparent 70%)"}}/>
 
-          {/* Mobile-only floating back/save buttons */}
-          <div className="sm:hidden absolute top-3 left-3 right-3 flex items-center justify-between">
-            <button onClick={onClose} aria-label="Back" className="w-8 h-8 rounded-full bg-black/50 backdrop-blur text-white flex items-center justify-center">
-              <ChevronLeft size={16}/>
-            </button>
-            <button onClick={()=>onSave(quest.id)} aria-label={saved?"Remove from saved quests":"Save quest"} className="w-8 h-8 rounded-full bg-black/50 backdrop-blur text-white flex items-center justify-center">
-              {saved ? <BookmarkCheck size={15} className="text-primary"/> : <Bookmark size={15}/>}
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="grid md:grid-cols-[minmax(0,1fr)_15rem] gap-6 p-4 sm:p-6 pb-24 sm:pb-6">
         {/* Body */}
-        <div className="min-w-0">
+        <div className="min-w-0 p-4 sm:px-6 md:p-0 md:col-start-1 md:row-start-1 md:row-span-2">
           <DialogHeader className="space-y-1 text-left">
             <span className="text-[10px] font-semibold tracking-wider uppercase" style={{ color:col }}>{quest.game}</span>
             <DialogTitle className="text-xl leading-snug" style={{ fontFamily:"'Spectral',serif" }}>{quest.title}</DialogTitle>
@@ -359,28 +341,19 @@ function QuestDetail({ quest, onClose, onSave, saved, onComplete, completed, com
             </div>
           )}
 
-          {/* Stats */}
-          <div className="grid grid-cols-2 gap-2 mt-4">
-            <MetaStat label="Quest Type"><QuestTypeBadge type={quest.type}/></MetaStat>
-            {chapter && <MetaStat label={chapterTerm(quest.game)}>{chapter.name}</MetaStat>}
-            <MetaStat label="Difficulty"><DifficultyChip level={quest.difficulty}/></MetaStat>
-            <MetaStat label="Duration"><span className="capitalize">{quest.length}</span></MetaStat>
-            {showLocation && <MetaStat label="Location">{quest.location}</MetaStat>}
-            {showRegion && <MetaStat label="Region">{quest.region}</MetaStat>}
-          </div>
+          {/* Type, chapter and difficulty are already in the badges above. */}
+          <p className="mt-3 text-xs text-muted-foreground">
+            <span className="capitalize">{quest.length}</span> length{showLocation && <> · {quest.location}</>}{showRegion && <> · {quest.region}</>}
+          </p>
 
-          <h3 className="text-sm font-semibold text-foreground mt-5 mb-2" style={{ fontFamily:"'Spectral',serif" }}>Quest Summary</h3>
-          <p className="text-xs text-foreground leading-relaxed">{quest.summary}</p>
+          <h3 className="sr-only">Quest Summary</h3>
+          <p className="mt-3 text-xs text-foreground leading-relaxed">{quest.summary}</p>
 
           {quest.aiTip && (
             <div className="mt-4 rounded-lg border p-3" style={{ backgroundColor:"var(--tip-bg)", borderColor:"var(--tip-border)" }}>
               <div className="text-[10px] font-bold uppercase tracking-widest text-primary mb-1">Tip</div>
               <p className="text-xs text-muted-foreground leading-relaxed">{quest.aiTip}</p>
             </div>
-          )}
-
-          {quest.reward && (
-            <p className="text-xs text-muted-foreground mt-4"><span className="text-foreground font-semibold">Reward: </span>{quest.reward}</p>
           )}
 
           {detailsStatus!=="ready" && !!quest.steps && (
@@ -411,14 +384,14 @@ function QuestDetail({ quest, onClose, onSave, saved, onComplete, completed, com
               </ol>
             </div>
           )}
+
+          {quest.reward && (
+            <p className="text-xs text-muted-foreground mt-4"><span className="text-foreground font-semibold">Reward: </span>{quest.reward}</p>
+          )}
         </div>
 
         {/* Sidebar */}
-        <aside className="flex flex-col gap-3 min-w-0">
-          <div className="rounded-lg border border-border bg-[var(--card-2)] p-4">
-            <h4 className="text-xs font-semibold uppercase tracking-widest text-foreground mb-2">About the Game</h4>
-            <p className="text-xs text-muted-foreground leading-relaxed">This quest is part of <span className="text-foreground font-semibold">{quest.game}</span>. Buy links and related quests are coming soon.</p>
-          </div>
+        <aside className="flex flex-col gap-3 min-w-0 px-4 sm:px-6 pb-24 sm:pb-6 md:p-0 md:pt-5 md:col-start-2 md:row-start-2">
           <div className="rounded-lg border border-border bg-[var(--card-2)] p-4 hidden sm:flex flex-col gap-2">
             <h4 className="text-xs font-semibold uppercase tracking-widest text-foreground mb-1">Mark Progress</h4>
             {onComplete && (
@@ -430,6 +403,21 @@ function QuestDetail({ quest, onClose, onSave, saved, onComplete, completed, com
               {saved ? <BookmarkCheck size={13}/> : <Bookmark size={13}/>} {saved?"Saved":"Save"}
             </button>
           </div>
+          {next && (
+            <div className="rounded-lg border border-border bg-[var(--card-2)] p-4 flex flex-col gap-1">
+              <h4 className="text-xs font-semibold uppercase tracking-widest text-foreground mb-1">Next Quest</h4>
+              <button onClick={()=>onOpenQuest(next.id)} className="flex items-center justify-between gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2.5 text-left text-sm font-semibold text-foreground hover:border-primary transition-colors" style={{ fontFamily:"'Spectral',serif" }}>
+                <span className="min-w-0">{next.title}</span> <ArrowRight size={14} className="text-primary shrink-0"/>
+              </button>
+              {related.length>0 && <h4 className="text-xs font-semibold uppercase tracking-widest text-foreground mt-3">Related Quests</h4>}
+              {related.map(q=>(
+                <button key={q.id} onClick={()=>onOpenQuest(q.id)} className="py-1.5 text-left text-xs text-muted-foreground hover:text-primary transition-colors">{q.title}</button>
+              ))}
+            </div>
+          )}
+          <button onClick={()=>onOpenGame(quest.game)} className="flex items-center gap-1.5 self-start py-1.5 text-left text-xs font-semibold text-primary hover:underline">
+            All {quest.game} quests <ArrowRight size={12} className="shrink-0"/>
+          </button>
         </aside>
       </div>
 
@@ -439,10 +427,26 @@ function QuestDetail({ quest, onClose, onSave, saved, onComplete, completed, com
           <button onClick={()=>onComplete(quest.id)} className="flex-1 flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold px-3 py-2.5" style={completed ? { background:"#6bbf8a26", color:"#6bbf8a", border:"1px solid #6bbf8a4d" } : { background:"#6bbf8a", color:"#0c1710" }}>
             {completed ? <CheckCircle2 size={13}/> : <Circle size={13}/>} {completed?"Marked done":"Mark done"}
           </button>
+          {next && (
+            <button onClick={()=>onOpenQuest(next.id)} aria-label={`Next quest: ${next.title}`} className="flex items-center justify-center gap-1.5 rounded-lg border border-border text-xs font-semibold text-foreground px-4 py-2.5">
+              Next <ArrowRight size={13}/>
+            </button>
+          )}
         </div>
       )}
     </div>
   );
+}
+
+// Quests to offer after this one: unfinished ones from the same chapter/area,
+// starting after it in list order and wrapping round, then from the rest of the
+// game. The first is "next", the others "related".
+function questsAfter(quest:Quest, completedIds:Set<number>){
+  const inGame = QUESTS.filter(q=>q.game===quest.game);
+  const i = inGame.indexOf(quest);
+  const open = [...inGame.slice(i+1), ...inGame.slice(0,i)].filter(q=>!completedIds.has(q.id));
+  const near = open.filter(q=>q.chapterId===quest.chapterId);
+  return [...near, ...open.filter(q=>q.chapterId!==quest.chapterId)].slice(0,4);
 }
 
 // ─── QuestCard ────────────────────────────────────────────────────────────────
@@ -1796,6 +1800,9 @@ export default function App() {
   const openQuest = openQuestId!=null ? QUESTS.find(q=>q.id===openQuestId) ?? null : null;
   const questTriggerRef = useRef<HTMLElement|null>(null);
   const openQuestDialog = useCallback((id:number, trigger?:HTMLElement|null)=>{ questTriggerRef.current = trigger ?? null; navPending.current = true; setOpenQuestId(id); },[]);
+  // Moving to another quest inside the dialog reuses its history entry, so Back
+  // and Close still return to the view the first quest was opened from.
+  const upNext = useMemo(()=>openQuest ? questsAfter(openQuest, completedIds) : [],[openQuest,completedIds]);
   // Closing a quest opened in the app steps back to the view it was opened from,
   // so Back doesn't reopen it. One opened from a link has no such view: just close.
   const closingQuest = useRef(false);
@@ -1850,7 +1857,7 @@ export default function App() {
     const url = qs?`${window.location.pathname}?${qs}`:window.location.pathname;
     const push = navPending.current; navPending.current = false;
     if(url===window.location.pathname+window.location.search) return;
-    if(push) window.history.pushState(openQuestId!=null?{questOpened:true}:null,"",url); else window.history.replaceState(null,"",url);
+    if(push) window.history.pushState(openQuestId!=null?{questOpened:true}:null,"",url); else window.history.replaceState(openQuestId!=null?window.history.state:null,"",url);
   },[tab,openGame,openQuestId,selectedGame,typeFilter,diffFilter,lenFilter,videoFilter,notStartedOnly,missableOnly,catFilter,chapterFilter,regionFilter,search]);
 
   // Custom PWA install prompt: capture the browser's default prompt so it can
@@ -2276,7 +2283,7 @@ export default function App() {
       <Dialog open={!!openQuest} onOpenChange={o=>{ if(!o) closeQuest(); }}>
         <DialogContent className="w-full h-full max-w-none border-0 sm:border sm:w-[calc(100%-2rem)] sm:h-auto sm:max-w-4xl sm:max-h-[88vh] overflow-hidden p-0 gap-0 flex flex-col rounded-none sm:rounded-lg"
           onCloseAutoFocus={e=>{ const t=questTriggerRef.current; if(t?.isConnected){ e.preventDefault(); t.focus(); } }}>
-          {openQuest && <QuestDetail key={openQuest.id} quest={openQuest} onClose={closeQuest} onSave={toggleSave} saved={savedIds.has(openQuest.id)} onComplete={toggleComplete} completed={completedIds.has(openQuest.id)} completedAt={completedAt[openQuest.id]} completedSteps={completedSteps[openQuest.id]} onToggleStep={i=>toggleStep(openQuest.id,i)} hideSpoilers={hideSpoilers} autoplayVideo={autoplayVideo}/>}
+          {openQuest && <QuestDetail key={openQuest.id} quest={openQuest} onClose={closeQuest} onSave={toggleSave} saved={savedIds.has(openQuest.id)} onComplete={toggleComplete} completed={completedIds.has(openQuest.id)} completedAt={completedAt[openQuest.id]} completedSteps={completedSteps[openQuest.id]} onToggleStep={i=>toggleStep(openQuest.id,i)} hideSpoilers={hideSpoilers} autoplayVideo={autoplayVideo} upNext={upNext} onOpenQuest={setOpenQuestId} onOpenGame={g=>{ setOpenQuestId(null); setOpenGame(g); }}/>}
         </DialogContent>
       </Dialog>
 
