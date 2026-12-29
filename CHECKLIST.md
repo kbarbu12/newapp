@@ -37,14 +37,13 @@
 - [x] 3. A link for every quest (#499, live in v2.10.0)
 - [x] 4. Back up and restore progress (#500, live in v2.10.0)
 - [ ] 5. Get quest pages found on Google (see Phase 3 and Phase 4 below)
-- [x] 6. Mark more missable quests: 19 → 80, each cut-off confirmed by a guide (#507, on staging)
-- [x] 7. Phone layout: bigger text and buttons, search higher up (#504, on staging)
-- [x] 8. Quest page: steps higher up, next quest and related quests (#503, on staging)
-- [x] 9. Home and News: Quest of the Week changes weekly, News written for visitors (#506, on staging)
-- [x] 10. Welcome popup fixed, and a "report a mistake" link (#505, on staging)
+- [x] 6. Mark more missable quests: 19 → 80, each cut-off confirmed by a guide (#507, live in v2.11.0)
+- [x] 7. Phone layout: bigger text and buttons, search higher up (#504, live in v2.11.0)
+- [x] 8. Quest page: steps higher up, next quest and related quests (#503, live in v2.11.0)
+- [x] 9. Home and News: Quest of the Week changes weekly, News written for visitors (#506, live in v2.11.0)
+- [x] 10. Welcome popup fixed, and a "report a mistake" link (#505, live in v2.11.0)
 
 Follow-ups:
-- [ ] Promote 6–10 to the live site (with changelog, project notes and News entries)
 - [ ] Real quest reminders (parked: needs a server)
 - [ ] Missable quests still to settle, because guides disagree or give no clear cut-off:
       Cyberpunk 2077 side jobs that can fail, Elden Ring's Dung Eater and several DLC
