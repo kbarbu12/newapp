@@ -7,7 +7,7 @@ import {
   Lock, Award, ArrowLeft
 } from "lucide-react";
 import { GAMES, QUESTS, ACHIEVEMENTS, type Quest, type Achievement } from "../generated/data";
-import { useUserState, achievementMet, canFinishGame, FINISH_MIN_SHARE } from "./userState";
+import { useUserState, achievementMet, canFinishGame, FINISH_MIN_SHARE, backupJson, mergeBackup, type UserState } from "./userState";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./components/ui/dialog";
 import { Switch } from "./components/ui/switch";
 import { isTabLive, IS_STAGING, LIVE_TABS } from "../config/promotion";
@@ -1179,7 +1179,7 @@ function ProgressTab({ completedIds, onGoTo, points, streak, achievementsLabel }
 
 // ─── Settings Tab ─────────────────────────────────────────────────────────────
 
-function SettingsRow({ label, hint, children }: { label:string; hint?:string; children:React.ReactNode }) {
+function SettingsRow({ label, hint, children }: { label:string; hint?:React.ReactNode; children:React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 py-3">
       <div className="min-w-0">
@@ -1203,7 +1203,7 @@ function SettingsSection({ title, children }: { title:string; children:React.Rea
 function SettingsTab({
   hideSpoilers, setHideSpoilers, autoplayVideo, setAutoplayVideo,
   defaultDifficulty, setDefaultDifficulty, onResetProgress,
-  canInstall, onInstall, theme, setTheme, offlineState, onDownloadOffline,
+  canInstall, onInstall, theme, setTheme, offlineState, onDownloadOffline, userState, setUserState,
 }: {
   hideSpoilers:boolean; setHideSpoilers:(v:boolean)=>void;
   autoplayVideo:boolean; setAutoplayVideo:(v:boolean)=>void;
@@ -1212,7 +1212,26 @@ function SettingsTab({
   canInstall:boolean; onInstall:()=>void;
   theme:"dark"|"light"; setTheme:(v:"dark"|"light")=>void;
   offlineState:"idle"|"saving"|"saved"; onDownloadOffline:()=>void;
+  userState:UserState; setUserState:(s:UserState)=>void;
 }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [backupMsg,setBackupMsg] = useState("");
+  const downloadBackup = ()=>{
+    const url = URL.createObjectURL(new Blob([backupJson(userState)], { type:"application/json" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `rpg-quest-guide-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(url), 10_000);
+  };
+  const restoreBackup = async (file?:File)=>{
+    if(!file) return;
+    try {
+      const next = mergeBackup(userState, await file.text());
+      const added = Object.keys(next.completed).length - Object.keys(userState.completed).length;
+      setUserState(next);
+      setBackupMsg(`✓ Backup restored: ${added} completed quest${added!==1?"s":""} added.`);
+    } catch { setBackupMsg("That file isn't an RPG Quest Guide backup. Nothing was changed."); }
+  };
   return (
     <div className="flex flex-col gap-6 max-w-lg">
       <SettingsSection title="Reading">
@@ -1251,6 +1270,13 @@ function SettingsTab({
             className="px-3 py-1.5 rounded-lg bg-secondary border border-border text-xs font-medium text-foreground hover:border-primary/50 transition-colors disabled:opacity-70">
             {offlineState==="saving" ? "Saving…" : offlineState==="saved" ? "✓ Saved" : "Download"}
           </button>
+        </SettingsRow>
+        <SettingsRow label="Back up progress" hint="Your progress is only stored in this browser. Save a copy to keep it safe or move it to another device.">
+          <button onClick={downloadBackup} className="px-3 py-1.5 rounded-lg bg-secondary border border-border text-xs font-medium text-foreground hover:border-primary/50 transition-colors">Save file</button>
+        </SettingsRow>
+        <SettingsRow label="Restore progress" hint={<>Adds a backup file to the progress on this device. Nothing here is removed.<span role="status" className="block text-foreground">{backupMsg}</span></>}>
+          <input ref={fileRef} type="file" accept=".json,application/json" aria-label="Backup file" className="hidden" onChange={e=>{ restoreBackup(e.target.files?.[0]); e.target.value=""; }}/>
+          <button onClick={()=>fileRef.current?.click()} className="px-3 py-1.5 rounded-lg bg-secondary border border-border text-xs font-medium text-foreground hover:border-primary/50 transition-colors whitespace-nowrap">Choose file</button>
         </SettingsRow>
         <SettingsRow label="Reset all progress" hint="Clears every completed quest and step checklist on this device. This can't be undone.">
           <button onClick={()=>{ if(confirm("Reset all quest and step progress? This can't be undone.")) onResetProgress(); }} className="px-3 py-1.5 rounded-lg border border-destructive/40 text-destructive text-xs font-medium hover:bg-destructive/10 transition-colors">Reset</button>
@@ -1338,7 +1364,7 @@ function WelcomeSheet({ onDismiss, canInstall, onInstall }:{ onDismiss:()=>void;
           <div className="w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0" style={{ background:"#241c0d", color:"#e6b45a" }} aria-hidden>⚔</div>
           <div>
             <h2 className="text-lg font-bold text-text-hi" style={{ fontFamily:"'Spectral',serif" }}>Welcome, adventurer</h2>
-            <p className="text-xs text-muted-foreground">Install RPG Quest Guide and never lose your progress.</p>
+            <p className="text-xs text-muted-foreground">Install RPG Quest Guide for quick access. Back up your progress any time in Settings.</p>
           </div>
         </div>
         <div className="flex flex-col gap-2">
@@ -1743,6 +1769,7 @@ export default function App() {
   const {
     savedIds, completedIds, completedAt, completedSteps, achievementsAt,
     savedGames, games, wishlist, wishlistDates, points, streak, welcomeDismissed,
+    state: userState, setState: setUserState,
     toggleSave, toggleComplete, toggleStep, resetProgress,
     toggleSavedGame, setGameFinished, toggleWishlist, moveWishlist, setWishlistDate, dismissWelcome,
   } = useUserState();
@@ -2225,7 +2252,7 @@ export default function App() {
             {tab==="news"  && <NewsTab/>}
             {tab==="saved" && <LibraryView savedIds={savedIds} onSave={toggleSave} completedIds={completedIds} completedAt={completedAt} onComplete={toggleComplete} onGoToLibrary={()=>setTab("browse")} savedGames={savedGames} onToggleSavedGame={toggleSavedGame} games={games} onOpenGame={setOpenGame} wishlist={wishlist} wishlistDates={wishlistDates} onToggleWishlist={toggleWishlist} onMoveWishlist={moveWishlist} onSetWishlistDate={setWishlistDate}/>}
             {tab==="progress" && <ProgressTab completedIds={completedIds} onGoTo={goTo} points={points} streak={streak} achievementsLabel={achievementsLabel}/>}
-            {tab==="settings" && <SettingsTab hideSpoilers={hideSpoilers} setHideSpoilers={setHideSpoilers} autoplayVideo={autoplayVideo} setAutoplayVideo={setAutoplayVideo} defaultDifficulty={defaultDifficulty} setDefaultDifficulty={d=>{ setDefaultDifficulty(d); setDiffFilter(d); }} onResetProgress={resetProgress} canInstall={!!installPrompt} onInstall={promptInstall} theme={theme} setTheme={setTheme} offlineState={offlineState} onDownloadOffline={downloadOffline}/>}
+            {tab==="settings" && <SettingsTab hideSpoilers={hideSpoilers} setHideSpoilers={setHideSpoilers} autoplayVideo={autoplayVideo} setAutoplayVideo={setAutoplayVideo} defaultDifficulty={defaultDifficulty} setDefaultDifficulty={d=>{ setDefaultDifficulty(d); setDiffFilter(d); }} onResetProgress={resetProgress} canInstall={!!installPrompt} onInstall={promptInstall} theme={theme} setTheme={setTheme} offlineState={offlineState} onDownloadOffline={downloadOffline} userState={userState} setUserState={setUserState}/>}
           </main>
         </>
       )}
