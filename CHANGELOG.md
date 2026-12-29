@@ -2,6 +2,8 @@
 
 Prod (`main`) deploys, newest first. Each entry lists the shipped PR(s) and a
 short summary of what changed. See `DEPLOY.md` for the staging → prod flow.
+The site's News tab is separate: add visitor-facing changes, in plain language,
+to `redesign/src/news.ts`.
 
 ## 2026-12-29
 
