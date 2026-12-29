@@ -160,7 +160,7 @@ function StatsStrip({ points, questsDone, streak, achievements }:{ points:number
       {tiles.map(t=>(
         <div key={t.label} className="rounded-xl border border-border bg-card px-4 py-3">
           <div className="text-2xl font-bold tabular-nums" style={{ fontFamily:"'Spectral',serif", color:t.color }}>{t.value}</div>
-          <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-0.5">{t.label}</div>
+          <div className="text-[10px] font-bold uppercase tracking-normal sm:tracking-widest text-muted-foreground mt-0.5">{t.label}</div>
         </div>
       ))}
     </div>
@@ -504,18 +504,20 @@ function QuestCard({ quest, saved, onSave, completed=false, completedAt, onCompl
       </div>
 
       {/* trailing actions */}
-      <div className="flex flex-col items-center gap-2 flex-shrink-0">
+      <div className="flex flex-col items-center sm:gap-2 flex-shrink-0 -my-2 -mr-2 sm:m-0">
         {onComplete && (
           <button
             onClick={e=>{e.stopPropagation();onComplete(quest.id);}}
             aria-label={completed?"Mark quest incomplete":"Mark quest complete"}
-            className="w-[22px] h-[22px] sm:w-[26px] sm:h-[26px] rounded-full flex items-center justify-center transition-colors"
-            style={completed ? { background:"#6bbf8a", color:"#0c1710" } : { border:"1.5px solid #35353f" }}
+            className="p-2 sm:p-0"
           >
-            {completed && <Check size={13}/>}
+            <span className="w-6 h-6 sm:w-[26px] sm:h-[26px] rounded-full flex items-center justify-center transition-colors"
+              style={completed ? { background:"#6bbf8a", color:"#0c1710" } : { border:"1.5px solid #35353f" }}>
+              {completed && <Check size={13}/>}
+            </span>
           </button>
         )}
-        <button onClick={e=>{e.stopPropagation();onSave(quest.id);}} aria-label={saved?"Remove from saved quests":"Save quest"} className="text-muted-foreground/50 hover:text-primary transition-colors">
+        <button onClick={e=>{e.stopPropagation();onSave(quest.id);}} aria-label={saved?"Remove from saved quests":"Save quest"} className="p-3 sm:p-0 text-muted-foreground/50 hover:text-primary transition-colors">
           {saved ? <BookmarkCheck size={14} className="text-primary"/> : <Bookmark size={14}/>}
         </button>
       </div>
@@ -685,7 +687,7 @@ function HomeTab({ onGoTo, savedIds, onSave, points, questsDone, streak, achieve
               {questOfWeek.reward && (
                 <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Reward:</span> {questOfWeek.reward}</p>
               )}
-              <div className="flex items-center gap-2 mt-1">
+              <div className="flex items-center flex-wrap gap-2 mt-1">
                 <DifficultyChip level={questOfWeek.difficulty}/>
                 <QuestTypeBadge type={questOfWeek.type}/>
                 <ActTag quest={questOfWeek}/>
@@ -1401,8 +1403,8 @@ function ChatWidget({ onOpenQuest }:{ onOpenQuest:(id:number)=>void }) {
   // Answers draw on tips/rewards/steps, so make sure the quest details are in.
   const send=async(text?:string)=>{ const q=(text??input).trim(); if(!q)return; await loadQuestDetails().catch(()=>{}); const reply=answerQuestion(q,ctxRef.current); ctxRef.current=reply.context; setMsgs(p=>[...p,{role:"user",content:q},{role:"assistant",content:reply.content,quest:reply.quest}]); setInput(""); setShowHelp(false); };
   // A quest detail opens as a full-screen sheet on mobile; Radix scroll-locks
-  // the body while any modal is open. Hide the floating button on mobile then
-  // so it doesn't sit over the detail's sticky action bar.
+  // the body while any modal is open. Hide the chat button on mobile then so it
+  // doesn't sit over the detail.
   const [modalOpen,setModalOpen]=useState(false);
   useEffect(()=>{
     const check=()=>setModalOpen(document.body.hasAttribute("data-scroll-locked"));
@@ -1412,9 +1414,11 @@ function ChatWidget({ onOpenQuest }:{ onOpenQuest:(id:number)=>void }) {
     return ()=>obs.disconnect();
   },[]);
   return (
-    <div className={`fixed right-4 sm:right-6 z-40 flex-col items-end gap-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] sm:bottom-6 ${modalOpen?"hidden sm:flex":"flex"}`}>
+    /* Phones: the button sits in the header, so it never covers the page, and
+       the chat opens below it. From sm up it floats bottom-right. */
+    <div className={`fixed right-4 sm:right-6 z-40 flex-col-reverse sm:flex-col items-end gap-3 top-2 sm:top-auto sm:bottom-6 ${modalOpen?"hidden sm:flex":"flex"}`}>
       {open&&(
-        <div className="w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-border bg-card flex flex-col overflow-hidden" style={{maxHeight:440,boxShadow:"0 0 0 1px rgba(197,147,58,.15),0 24px 48px rgba(0,0,0,.75)"}}>
+        <div className="w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-border bg-card flex flex-col overflow-hidden" style={{maxHeight:"min(440px, calc(100dvh - 9rem))",boxShadow:"0 0 0 1px rgba(197,147,58,.15),0 24px 48px rgba(0,0,0,.75)"}}>
           <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-secondary">
             <div className="flex items-center gap-2"><div className="w-2 h-2 rounded-full bg-primary animate-pulse"/><span className="text-sm font-semibold" style={{fontFamily:"'Spectral',serif"}}>Quest Assistant</span></div>
             <div className="flex items-center gap-1">
@@ -1463,12 +1467,12 @@ function ChatWidget({ onOpenQuest }:{ onOpenQuest:(id:number)=>void }) {
             )}
           </div>
           <div className="border-t border-border p-3 flex gap-2">
-            <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&send()} placeholder="Ask about a quest…" className="flex-1 bg-secondary border border-border rounded-lg px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-primary/50 transition-colors"/>
+            <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&send()} placeholder="Ask about a quest…" className="flex-1 min-w-0 bg-secondary border border-border rounded-lg px-3 py-2 text-base sm:text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-primary/50 transition-colors"/>
             <button onClick={()=>send()} aria-label="Send message" className="bg-primary hover:bg-primary/80 text-primary-foreground rounded-lg px-3 py-2 transition-colors"><Send size={14}/></button>
           </div>
         </div>
       )}
-      <button onClick={()=>setOpen(!open)} aria-label={open?"Close quest assistant chat":"Open quest assistant chat"} className="rounded-full flex items-center justify-center transition-all duration-200 hover:scale-105" style={{ width:54, height:54, background:"#c5933a", color:"#171208", boxShadow:"0 8px 24px rgba(197,147,58,.4)" }}>
+      <button onClick={()=>setOpen(!open)} aria-label={open?"Close quest assistant chat":"Open quest assistant chat"} className="w-10 h-10 sm:w-[54px] sm:h-[54px] rounded-full flex items-center justify-center transition-all duration-200 hover:scale-105" style={{ background:"#c5933a", color:"#171208", boxShadow:"0 8px 24px rgba(197,147,58,.4)" }}>
         {open?<X size={22}/>:<span className="text-2xl leading-none" aria-hidden>✦</span>}
       </button>
     </div>
@@ -1485,7 +1489,7 @@ function MobileTabBar({ tabs, tab, setTab }: { tabs:{id:Tab;icon:React.ReactNode
           <span className="[&>svg]:w-[18px] [&>svg]:h-[18px]">{t.icon}</span>
           <span>{t.label}</span>
           {t.badge!==undefined&&(
-            <span className="absolute top-1 right-[28%] w-3.5 h-3.5 rounded-full bg-primary text-primary-foreground text-[8px] font-bold flex items-center justify-center border-2 border-background">
+            <span className="absolute top-1 right-[22%] min-w-[18px] h-[18px] px-0.5 rounded-full bg-primary text-primary-foreground text-[8px] font-bold flex items-center justify-center border-2 border-background">
               {t.badge}
             </span>
           )}
@@ -1630,9 +1634,9 @@ function GameOverview({ game, completedIds, completedAt, achievementsAt }:{ game
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-3 gap-2">
         {tiles.map(t=>(
-          <div key={t.label} className="rounded-xl border border-border bg-card p-3 text-center">
+          <div key={t.label} className="rounded-xl border border-border bg-card px-0.5 py-3 sm:p-3 text-center">
             <div className="text-xl font-bold" style={{ fontFamily:"'Spectral',serif", color:t.color }}>{t.value}</div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mt-0.5">{t.label}</div>
+            <div className="text-[10px] font-bold uppercase tracking-normal sm:tracking-widest text-muted-foreground mt-0.5">{t.label}</div>
           </div>
         ))}
       </div>
@@ -2024,6 +2028,16 @@ export default function App() {
     !!search && { label:`"${search}"`, tone:"gold", onRemove:()=>setSearch("") },
   ].filter(Boolean) as { label:string; tone:"gold"|"amber"|"purple"; onRemove:()=>void }[];
 
+  // Heads the Library on phones, where the game gallery would push it off the
+  // first screen; sits beside the filters from sm up.
+  const searchBox = (
+    <div className="relative">
+      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"/>
+      <input value={search} onChange={e=>setSearch(e.target.value)} type="search" name="quest-search" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} placeholder="Search quests, games, descriptions…" className="w-full bg-secondary border border-border rounded-lg pl-9 pr-9 py-2.5 text-base sm:text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary/50 transition-colors [&::-webkit-search-cancel-button]:hidden"/>
+      {search && <button onClick={()=>setSearch("")} aria-label="Clear search" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"><X size={14}/></button>}
+    </div>
+  );
+
   // Removable filter-chip tint by tone: amber = difficulty, purple = boolean.
   const chipTone: Record<string,React.CSSProperties> = {
     gold:   { background:"#211a0e", borderColor:"#4a3d18", color:"#e0bf6d" },
@@ -2159,6 +2173,7 @@ export default function App() {
             <>
               <div className="border-b border-border bg-secondary/10">
                 <div className="max-w-7xl mx-auto px-6 py-4">
+                  <div className="sm:hidden mb-4">{searchBox}</div>
                   <div className="flex items-center gap-3 mb-3">
                     <SectionEyebrow>Browse by Game</SectionEyebrow>
                     {selectedGame!=="All"&&<button onClick={()=>setSelectedGame("All")} className="text-[10px] text-primary hover:underline">↺ Show all</button>}
@@ -2186,17 +2201,13 @@ export default function App() {
                   <div className="rounded-xl border border-border bg-secondary/30 px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
                     <div className="flex-1">
                       <p className="text-sm font-semibold text-foreground">{QUESTS.length.toLocaleString()} quests across {Object.keys(GAMES).length} RPGs — tips, videos, and step-by-step guides.</p>
-                      <p className="text-xs text-muted-foreground mt-1">Pick a game above to browse its quests, or search for any quest by name below.</p>
+                      <p className="text-xs text-muted-foreground mt-1">Pick a game above to browse its quests, or search for any quest by name.</p>
                     </div>
                     <Swords size={28} className="text-primary/30 flex-shrink-0 hidden sm:block"/>
                   </div>
                 )}
                 <div className="flex items-center gap-3 flex-wrap">
-                  <div className="relative flex-1 basis-full sm:basis-0 max-w-md">
-                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"/>
-                    <input value={search} onChange={e=>setSearch(e.target.value)} type="search" name="quest-search" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} placeholder="Search quests, games, descriptions…" className="w-full bg-secondary border border-border rounded-lg pl-9 pr-9 py-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary/50 transition-colors [&::-webkit-search-cancel-button]:hidden"/>
-                    {search && <button onClick={()=>setSearch("")} aria-label="Clear search" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"><X size={14}/></button>}
-                  </div>
+                  <div className="hidden sm:block flex-1 max-w-md">{searchBox}</div>
                   <FiltersPopover activeFilters={activeFilters} onReset={resetFilters} resultCount={filtered.length}>
                     <div className="flex flex-col gap-1"><span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">Type</span><div className="flex gap-1.5 flex-wrap">{pills(["All","main","side","optional"] as TypeFilter[],typeFilter,setTypeFilter,t=>t==="All"?"All":TYPE_BADGE[t].label)}</div></div>
                     <div className="flex flex-col gap-1"><span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">Difficulty</span><div className="flex gap-1.5 flex-wrap">{pills(["All","Low","Medium","High"] as DiffFilter[],diffFilter,setDiffFilter)}</div></div>
