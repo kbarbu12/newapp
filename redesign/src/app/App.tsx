@@ -53,6 +53,7 @@ const tabFromUrl = ():Tab => {
   return LIVE_TABS[0] ?? "home";
 };
 const gamePageFromUrl = ():string|null => { const g = new URLSearchParams(window.location.search).get("page"); return g && GAMES[g] ? g : null; };
+const questFromUrl = ():number|null => { const id = Number(new URLSearchParams(window.location.search).get("quest")); return QUESTS.some(q=>q.id===id) ? id : null; };
 interface ChatMsg { role:"user"|"assistant"; content:string; quest?:Quest; }
 
 // ─── Shared helpers ───────────────────────────────────────────────────────────
@@ -1757,15 +1758,27 @@ export default function App() {
   // Picking a tab — including the one you're on — also closes an open game page.
   const setTab = (t:Tab)=>{ if(t!==tab||openGame) navPending.current = true; setTabState(t); setOpenGameState(null); };
   useEffect(()=>{
-    const onPop = ()=>{ setTabState(tabFromUrl()); setOpenGameState(gamePageFromUrl()); };
+    const onPop = ()=>{ setTabState(tabFromUrl()); setOpenGameState(gamePageFromUrl()); setOpenQuestId(questFromUrl()); closingQuest.current = false; };
     window.addEventListener("popstate", onPop);
     return ()=>window.removeEventListener("popstate", onPop);
   },[]);
   // F8 — a chat answer can deep-link to a quest, opening its detail dialog here.
-  const [openQuestId, setOpenQuestId] = useState<number|null>(null);
+  // The open quest is in the URL too (?quest=…), so it can be linked to and Back
+  // closes it.
+  const [openQuestId, setOpenQuestId] = useState<number|null>(questFromUrl);
   const openQuest = openQuestId!=null ? QUESTS.find(q=>q.id===openQuestId) ?? null : null;
   const questTriggerRef = useRef<HTMLElement|null>(null);
-  const openQuestDialog = useCallback((id:number, trigger?:HTMLElement|null)=>{ questTriggerRef.current = trigger ?? null; setOpenQuestId(id); },[]);
+  const openQuestDialog = useCallback((id:number, trigger?:HTMLElement|null)=>{ questTriggerRef.current = trigger ?? null; navPending.current = true; setOpenQuestId(id); },[]);
+  // Closing a quest opened in the app steps back to the view it was opened from,
+  // so Back doesn't reopen it. One opened from a link has no such view: just close.
+  const closingQuest = useRef(false);
+  const closeQuest = ()=>{
+    if(!window.history.state?.questOpened){ setOpenQuestId(null); return; }
+    if(closingQuest.current) return;
+    closingQuest.current = true;
+    window.history.back();
+  };
+  useEffect(()=>{ document.title = openQuest ? `${openQuest.title} – ${openQuest.game} | RPG Quest Guide` : "RPG Quest Guide"; },[openQuest]);
   // Reading setting: spoilers are blurred by default until revealed per-quest.
   const [hideSpoilers,setHideSpoilers]= useState<boolean>(()=>{
     try { return JSON.parse(localStorage.getItem("hideSpoilers") ?? "true"); }
@@ -1805,12 +1818,13 @@ export default function App() {
       if(regionFilter!=="All") params.set("region",regionFilter);
       if(search) params.set("q",search);
     }
+    if(openQuestId!=null) params.set("quest",String(openQuestId));
     const qs = params.toString();
     const url = qs?`${window.location.pathname}?${qs}`:window.location.pathname;
     const push = navPending.current; navPending.current = false;
     if(url===window.location.pathname+window.location.search) return;
-    if(push) window.history.pushState(null,"",url); else window.history.replaceState(null,"",url);
-  },[tab,openGame,selectedGame,typeFilter,diffFilter,lenFilter,videoFilter,notStartedOnly,missableOnly,catFilter,chapterFilter,regionFilter,search]);
+    if(push) window.history.pushState(openQuestId!=null?{questOpened:true}:null,"",url); else window.history.replaceState(null,"",url);
+  },[tab,openGame,openQuestId,selectedGame,typeFilter,diffFilter,lenFilter,videoFilter,notStartedOnly,missableOnly,catFilter,chapterFilter,regionFilter,search]);
 
   // Custom PWA install prompt: capture the browser's default prompt so it can
   // be triggered from a Settings button instead (the default one is easy to
@@ -2232,15 +2246,16 @@ export default function App() {
       {TABS.length>0 && <MobileTabBar tabs={TABS} tab={tab} setTab={setTab}/>}
 
       {/* The one quest-detail dialog — opened from any quest card or a chat answer */}
-      <Dialog open={!!openQuest} onOpenChange={o=>{ if(!o) setOpenQuestId(null); }}>
+      <Dialog open={!!openQuest} onOpenChange={o=>{ if(!o) closeQuest(); }}>
         <DialogContent className="w-full h-full max-w-none border-0 sm:border sm:w-[calc(100%-2rem)] sm:h-auto sm:max-w-4xl sm:max-h-[88vh] overflow-hidden p-0 gap-0 flex flex-col rounded-none sm:rounded-lg"
           onCloseAutoFocus={e=>{ const t=questTriggerRef.current; if(t?.isConnected){ e.preventDefault(); t.focus(); } }}>
-          {openQuest && <QuestDetail key={openQuest.id} quest={openQuest} onClose={()=>setOpenQuestId(null)} onSave={toggleSave} saved={savedIds.has(openQuest.id)} onComplete={toggleComplete} completed={completedIds.has(openQuest.id)} completedAt={completedAt[openQuest.id]} completedSteps={completedSteps[openQuest.id]} onToggleStep={i=>toggleStep(openQuest.id,i)} hideSpoilers={hideSpoilers} autoplayVideo={autoplayVideo}/>}
+          {openQuest && <QuestDetail key={openQuest.id} quest={openQuest} onClose={closeQuest} onSave={toggleSave} saved={savedIds.has(openQuest.id)} onComplete={toggleComplete} completed={completedIds.has(openQuest.id)} completedAt={completedAt[openQuest.id]} completedSteps={completedSteps[openQuest.id]} onToggleStep={i=>toggleStep(openQuest.id,i)} hideSpoilers={hideSpoilers} autoplayVideo={autoplayVideo}/>}
         </DialogContent>
       </Dialog>
 
-      {/* F11 — first-visit PWA / notification welcome sheet */}
-      {!welcomeDismissed && <WelcomeSheet onDismiss={dismissWelcome} canInstall={!!installPrompt} onInstall={promptInstall}/>}
+      {/* F11 — first-visit PWA / notification welcome sheet; waits until a quest
+          opened from a shared link is closed */}
+      {!welcomeDismissed && !openQuest && <WelcomeSheet onDismiss={dismissWelcome} canInstall={!!installPrompt} onInstall={promptInstall}/>}
     </div>
     </OpenQuestContext.Provider>
   );

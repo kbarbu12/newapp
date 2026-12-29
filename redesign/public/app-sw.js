@@ -54,7 +54,10 @@ self.addEventListener("fetch", (event) => {
         if (res.ok) cache.put(req, res.clone());
         return res;
       } catch {
-        const cached = await cache.match(req);
+        // Page links carry the view in the query string (?quest=…, ?tab=…), but
+        // they're all the same app shell.
+        const cached = (await cache.match(req)) ||
+          (req.mode === "navigate" && (await cache.match(self.registration.scope)));
         if (cached) return cached;
         throw new Error("offline and not cached");
       }
