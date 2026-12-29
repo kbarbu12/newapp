@@ -48,8 +48,7 @@ Follow-ups:
 - [ ] Missable quests still to settle, because guides disagree or give no clear cut-off:
       Cyberpunk 2077 side jobs that can fail, Elden Ring's Dung Eater and several DLC
       characters, Baldur's Gate 3's Find Zevlor
-- [ ] Baldur's Gate 3 "Rescue the Trapped Man" (#970): the text describes a spider ambush near the
-      Blighted Village, but guides describe Benryn at Waukeen's Rest. Check and rewrite
+- [x] Baldur's Gate 3 "Rescue the Trapped Man" (#970) rewritten: Benryn at Waukeen's Rest
 
 ## 🚧 Quest Detail Pages
 - [x] **Phase 1 — Core detail page**: clickable cards → `#quest-42` hash URL → detail view, back button support, shareable links
