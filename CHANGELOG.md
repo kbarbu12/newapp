@@ -3,6 +3,23 @@
 Prod (`main`) deploys, newest first. Each entry lists the shipped PR(s) and a
 short summary of what changed. See `DEPLOY.md` for the staging → prod flow.
 
+## 2026-12-29
+
+- **Every quest has its own link** — `v2.10.0` minor (#499).
+  - Share or bookmark any quest, and press Back to close it and return to
+    where you were.
+  - Quest links also open offline once the site is saved for offline use.
+- **Smarter search** — `v2.10.0` minor (#498).
+  - Search now understands short names like "bg3", "totk" and "ac odyssey",
+    words in any order, missing accents or apostrophes, and small typos.
+  - The best match comes first.
+- **Back up and restore your progress** — `v2.10.0` minor (#500).
+  - Save your progress to a file in Settings, then restore it on any device.
+    Restoring adds to what's already there and never removes anything.
+- **Much faster loading** — `v2.10.0` minor (#497).
+  - Opening the Library on a phone now downloads about 1.8 MB instead of
+    11 MB.
+
 ## 2026-10-28
 
 - **Video-candidates review (round 7)** — `v2.9.29` patch (#481–#495).

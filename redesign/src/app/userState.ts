@@ -180,6 +180,66 @@ export function saveState(s: UserState) {
   } catch {}
 }
 
+// ── Backup file ──────────────────────────────────────────────────────────────
+const BACKUP_APP = "rpg-quest-guide";
+
+export const backupJson = (s: UserState) =>
+  JSON.stringify({ app: BACKUP_APP, version: 2, exportedAt: new Date().toISOString(), data: s }, null, 2);
+
+/** Merge a backup file into the current state: everything in either is kept, so
+ *  restoring never removes progress. Throws if it isn't one of our backups. The
+ *  file is untrusted, so only known quests/games and well-formed values count. */
+export function mergeBackup(s: UserState, json: string): UserState {
+  const file = JSON.parse(json);
+  if (file?.app !== BACKUP_APP || typeof file.data !== "object" || !file.data) throw new Error("not a backup");
+  const d = file.data;
+  const now = new Date().toISOString();
+  const rec = (x: unknown) => Object.entries(x && typeof x === "object" ? x : {}) as [string, any][];
+  const list = (x: unknown): any[] => (Array.isArray(x) ? x : []);
+  const isGame = (g: unknown): g is string => typeof g === "string" && Object.hasOwn(GAMES, g);
+  // Both sides recorded it: keep the first time it happened.
+  const earliest = (a: string | undefined, b: unknown) => {
+    if (typeof b !== "string" || Number.isNaN(Date.parse(b))) return a;
+    const iso = new Date(b).toISOString();
+    return a && a <= iso ? a : iso;
+  };
+
+  const completed = { ...s.completed };
+  for (const [id, at] of rec(d.completed))
+    if (QUEST_BY_ID.has(Number(id))) completed[Number(id)] = earliest(completed[Number(id)], at) ?? now;
+  const steps = { ...s.steps };
+  for (const [id, done] of rec(d.steps)) {
+    const total = QUEST_BY_ID.get(Number(id))?.steps ?? 0;
+    const valid = list(done).filter((i) => Number.isInteger(i) && i >= 0 && i < total);
+    if (valid.length) steps[Number(id)] = [...new Set([...(steps[Number(id)] ?? []), ...valid])];
+  }
+  const games = { ...s.games };
+  for (const [g, v] of rec(d.games)) {
+    if (!isGame(g)) continue;
+    const startedAt = earliest(games[g]?.startedAt, v?.startedAt);
+    const finishedAt = earliest(games[g]?.finishedAt, v?.finishedAt);
+    games[g] = { ...(startedAt && { startedAt }), ...(finishedAt && { finishedAt }) };
+  }
+  const wishlist = [...new Set([...s.wishlist, ...list(d.wishlist).filter(isGame)])];
+  const wishlistDates = { ...s.wishlistDates };
+  for (const [g, v] of rec(d.wishlistDates))
+    if (wishlist.includes(g) && !wishlistDates[g] && /^\d{4}-\d{2}-\d{2}$/.test(v)) wishlistDates[g] = v;
+  const earned = { ...s.achievements };
+  const fileEarned = Object.fromEntries(rec(d.achievements));
+  for (const a of Object.values(ACHIEVEMENTS).flat()) {
+    const at = earliest(earned[a.id], fileEarned[a.id]);
+    if (at) earned[a.id] = at;
+  }
+
+  return {
+    ...s,
+    completed, steps, games, wishlist, wishlistDates,
+    saved: [...new Set([...s.saved, ...list(d.saved).filter((id) => QUEST_BY_ID.has(id))])],
+    savedGames: [...new Set([...s.savedGames, ...list(d.savedGames).filter(isGame)])],
+    achievements: reconcileAchievements(new Set(Object.keys(completed).map(Number)), earned, now),
+  };
+}
+
 export { GAMES };
 
 // ── Hook ─────────────────────────────────────────────────────────────────────
