@@ -10,6 +10,16 @@ export interface NewsItem {
 }
 
 export const NEWS: NewsItem[] = [
+  { type:"update", date:"Dec 29, 2026", title:"61 more missable-quest warnings",
+    body:"80 quests now tell you when they'll be lost for good, most of them in The Witcher 3. Use the Missable filter in the Library to see them all." },
+  { type:"update", date:"Dec 29, 2026", title:"Easier to use on a phone",
+    body:"Text and buttons are bigger, and search now sits near the top of the Library." },
+  { type:"update", date:"Dec 29, 2026", title:"Quest pages get to the point",
+    body:"The steps show sooner, and each quest links to the next one and to related quests." },
+  { type:"update", date:"Dec 29, 2026", title:"A new Quest of the Week, every week",
+    body:"Home now picks a different quest each week, along with a fresh set of featured quests." },
+  { type:"update", date:"Dec 29, 2026", title:"Spotted a mistake? Tell us",
+    body:"Every quest page now has a link to report something wrong. You'll need a free GitHub account to send it." },
   { type:"update", date:"Dec 29, 2026", title:"Every quest has its own link",
     body:"Share or bookmark any quest, and press Back to close it and return to where you were. Quest links also open offline once you've saved the site for offline use." },
   { type:"update", date:"Dec 29, 2026", title:"Smarter search",
