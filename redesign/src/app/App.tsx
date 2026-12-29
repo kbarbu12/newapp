@@ -13,6 +13,7 @@ import { Switch } from "./components/ui/switch";
 import { isTabLive, IS_STAGING, LIVE_TABS } from "../config/promotion";
 import { answerQuestion, type ChatContext } from "./chatEngine";
 import { loadQuestDetails, useQuestDetails } from "./questDetails";
+import { searchQuests } from "./search";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 // GAMES / QUESTS come from the live quest dataset (see scripts/gen-data.mjs).
@@ -1879,6 +1880,7 @@ export default function App() {
     }
   };
 
+  const searchHits = useMemo(()=>searchQuests(search),[search]);
   const filtered = useMemo(()=>QUESTS.filter(q=>{
     if(selectedGame!=="All"&&q.game!==selectedGame)return false;
     if(typeFilter!=="All"&&q.type!==typeFilter)return false;
@@ -1891,7 +1893,7 @@ export default function App() {
     if(catFilter!=="All"&&q.category!==catFilter)return false;
     if(chapterFilter!=="All"&&q.chapterId!==chapterFilter)return false;
     if(regionFilter!=="All"&&q.region!==regionFilter)return false;
-    if(search){const s=search.toLowerCase();if(!q.title.toLowerCase().includes(s)&&!q.game.toLowerCase().includes(s)&&!q.summary.toLowerCase().includes(s))return false;}
+    if(searchHits&&!searchHits.has(q.id))return false;
     return true;
   }).sort((a,b)=>{
     if(sort==="difficulty")return DIFF_RANK[a.difficulty]-DIFF_RANK[b.difficulty];
@@ -1904,10 +1906,12 @@ export default function App() {
       if(a.game!==b.game)return a.game.localeCompare(b.game);
       return chapterIndex(a)-chapterIndex(b);
     }
+    // default while searching: best match first
+    if(searchHits){ const d=searchHits.get(b.id)!-searchHits.get(a.id)!; if(d)return d; }
     // default: group by game when viewing all so the list has clear structure
     if(selectedGame==="All")return a.game.localeCompare(b.game);
     return 0;
-  }),[selectedGame,typeFilter,diffFilter,lenFilter,videoFilter,notStartedOnly,missableOnly,catFilter,chapterFilter,regionFilter,completedIds,search,sort]);
+  }),[selectedGame,typeFilter,diffFilter,lenFilter,videoFilter,notStartedOnly,missableOnly,catFilter,chapterFilter,regionFilter,completedIds,searchHits,sort]);
 
   // Category/Region sub-filter options come from the selected game's own data
   // (config lives in the source quest file; here we derive from loaded quests so
