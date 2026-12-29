@@ -18,9 +18,7 @@ import { searchQuests } from "./search";
 // ─── Data ─────────────────────────────────────────────────────────────────────
 // GAMES / QUESTS come from the live quest dataset (see scripts/gen-data.mjs).
 
-// NEWS is generated from CHANGELOG.md at build time (see scripts/gen-data.mjs),
-// newest first, so the News tab always reflects what actually shipped.
-import { NEWS } from "../generated/data";
+import { NEWS } from "../news";
 
 type Tab = "home"|"browse"|"news"|"saved"|"progress"|"settings";
 type DiffFilter = "All"|"Low"|"Medium"|"High";
@@ -205,17 +203,32 @@ function LenDots({ length }: { length:"short"|"medium"|"long" }) {
   return <span className="flex items-center gap-0.5">{[0,1,2].map(i=><span key={i} className={`w-1.5 h-1.5 rounded-full ${i<n[length]?"bg-primary":"bg-muted-foreground/25"}`}/>)}</span>;
 }
 
-const NEWS_STYLE: Record<string,string> = {
+const NEWS_TAG = { "new-quest":"New Quests", update:"Improved", "new-game":"New Game" };
+const NEWS_STYLE = {
   "new-quest":"text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
   update:     "text-amber-400  bg-amber-500/10  border-amber-500/20",
-  featured:   "text-primary    bg-primary/10    border-primary/20",
   "new-game": "text-sky-400    bg-sky-500/10    border-sky-500/20",
-  community:  "text-purple-400 bg-purple-500/10 border-purple-500/20",
 };
-const NEWS_ICON: Record<string,React.ReactNode> = {
-  "new-quest":<Rss size={11}/>, update:<Bell size={11}/>, featured:<Star size={11}/>,
-  "new-game":<Sparkles size={11}/>, community:<Trophy size={11}/>,
-};
+const NEWS_ICON = { "new-quest":<Rss size={11}/>, update:<Bell size={11}/>, "new-game":<Sparkles size={11}/> };
+
+// ── Weekly picks for Home ─────────────────────────────────────────────────────
+// Seven a week, each from a different game: the first is Quest of the Week, the
+// rest are Featured Quests. Worked out from the date, so every visitor sees the
+// same picks and they change each Monday. Only proper quests with a full
+// walkthrough qualify, not collectibles, main story or endings (spoilers).
+function weeklyPicks():Quest[] {
+  const now = new Date();
+  const days = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())/864e5;
+  const week = Math.floor((days+3)/7); // day 0 (Jan 1, 1970) was a Thursday
+  const pools = Object.keys(GAMES)
+    .map(g=>QUESTS.filter(q=>q.game===g && q.type==="side" && q.length!=="short" && (q.steps??0)>=4 && !/ending/i.test(q.title)))
+    .filter(p=>p.length>=10); // too few to rotate
+  return Array.from({ length:Math.min(7,pools.length) },(_,i)=>{
+    const n = week*7+i, pool = pools[n%pools.length];
+    // Step through each game's pool by a prime so repeats are far apart.
+    return pool[(Math.floor(n/pools.length)*31)%pool.length];
+  });
+}
 
 // A cover image request that fails or is
 // aborted during a cold first load leaves the <img> blank until a manual refresh.
@@ -594,10 +607,8 @@ function GameGallery({ selectedGame, onSelect, completedIds }: { selectedGame:st
 // ─── Home Tab ─────────────────────────────────────────────────────────────────
 
 function HomeTab({ onGoTo, savedIds, onSave, points, questsDone, streak, achievementsLabel }: { onGoTo:(tab:Tab,filters?:QuestFilters)=>void; savedIds:Set<number>; onSave:(id:number)=>void; points:number; questsDone:number; streak:number; achievementsLabel:string }) {
-  // Look up by title: ids get renumbered as games are added (id 11 drifted to
-  // a Cyberpunk quest while this still claimed to be the Bloody Baron).
-  const questOfWeek = QUESTS.find(q=>q.title==="The Bloody Baron" && q.game==="The Witcher 3: Wild Hunt") ?? QUESTS[0];
-  const recentQuests = QUESTS.slice(0, 6);
+  const [questOfWeek, ...featuredQuests] = useMemo(weeklyPicks,[]);
+  const openQuest = useContext(OpenQuestContext);
   const latestNews = NEWS.slice(0, 3);
   useQuestDetails(); // re-render once the featured quest's reward has loaded
 
@@ -714,6 +725,9 @@ function HomeTab({ onGoTo, savedIds, onSave, points, questsDone, streak, achieve
                   <span className="flex items-center gap-1 text-[9px] text-red-400/70 ml-2"><Youtube size={9}/> Video available</span>
                 )}
               </div>
+              <button onClick={e=>openQuest(questOfWeek.id,e.currentTarget)} aria-haspopup="dialog" className="self-start mt-1 flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg font-semibold text-sm hover:bg-primary/85 transition-colors" style={{fontFamily:"'Spectral',serif"}}>
+                Open quest <ArrowRight size={14}/>
+              </button>
             </div>
           </div>
         </section>
@@ -729,14 +743,14 @@ function HomeTab({ onGoTo, savedIds, onSave, points, questsDone, streak, achieve
             {latestNews.map(item=>{
               const gm = item.game?GAMES[item.game]:null;
               return (
-                <div key={item.id} className="group flex flex-col bg-card border border-border rounded-lg overflow-hidden hover:border-white/12 transition-all duration-200 cursor-pointer">
+                <div key={item.title} className="flex flex-col bg-card border border-border rounded-lg overflow-hidden">
                   {gm && (
                     <div className="relative h-24 overflow-hidden bg-muted">
                       <img src={gm.cover} alt={item.game} loading="lazy" decoding="async" className="w-full h-full object-cover object-top"/>
                       <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent"/>
                       <div className="absolute bottom-2 left-3">
                         <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[9px] font-medium border ${NEWS_STYLE[item.type]}`}>
-                          {NEWS_ICON[item.type]} {item.tag}
+                          {NEWS_ICON[item.type]} {NEWS_TAG[item.type]}
                         </span>
                       </div>
                     </div>
@@ -744,11 +758,11 @@ function HomeTab({ onGoTo, savedIds, onSave, points, questsDone, streak, achieve
                   <div className="p-4 flex flex-col gap-1.5 flex-1">
                     {!gm && (
                       <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[9px] font-medium border w-fit ${NEWS_STYLE[item.type]}`}>
-                        {NEWS_ICON[item.type]} {item.tag}
+                        {NEWS_ICON[item.type]} {NEWS_TAG[item.type]}
                       </span>
                     )}
-                    <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors leading-snug" style={{fontFamily:"'Spectral',serif"}}>{item.title}</h3>
-                    <p className="text-[11px] text-muted-foreground leading-relaxed line-clamp-2 flex-1">{item.body}</p>
+                    <h3 className="text-sm font-semibold text-foreground leading-snug" style={{fontFamily:"'Spectral',serif"}}>{item.title}</h3>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed flex-1">{item.body}</p>
                     <span className="text-[9px] text-muted-foreground/60 flex items-center gap-1 mt-1"><Calendar size={8}/>{item.date}</span>
                   </div>
                 </div>
@@ -795,7 +809,7 @@ function HomeTab({ onGoTo, savedIds, onSave, points, questsDone, streak, achieve
             <button onClick={()=>onGoTo("browse")} className="text-[10px] text-primary hover:underline flex items-center gap-1">All quests <ArrowRight size={9}/></button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-            {recentQuests.map(q=><QuestCard key={q.id} quest={q} saved={savedIds.has(q.id)} onSave={onSave} variant="grid"/>)}
+            {featuredQuests.map(q=><QuestCard key={q.id} quest={q} saved={savedIds.has(q.id)} onSave={onSave} variant="grid"/>)}
           </div>
         </section>
 
@@ -826,9 +840,9 @@ function HomeTab({ onGoTo, savedIds, onSave, points, questsDone, streak, achieve
 function NewsTab() {
   // The newest update leads as the featured card; the filter narrows the rest.
   const [filter,setFilter] = useState("All");
-  const tags = ["All", ...new Set(NEWS.map(n=>n.tag))];
+  const tags = ["All", ...new Set(NEWS.map(n=>NEWS_TAG[n.type]))];
   const featured = NEWS[0];
-  const rest     = NEWS.slice(1).filter(n=>filter==="All"||n.tag===filter);
+  const rest     = NEWS.slice(1).filter(n=>filter==="All"||NEWS_TAG[n.type]===filter);
   return (
     <div className="flex flex-col gap-8">
       {featured && (
@@ -839,7 +853,7 @@ function NewsTab() {
           </>}
           <div className="relative p-6 flex flex-col gap-3 md:max-w-xl">
             <div className="flex items-center gap-2">
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[10px] font-medium border ${NEWS_STYLE[featured.type]}`}>{NEWS_ICON[featured.type]} {featured.tag}</span>
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[10px] font-medium border ${NEWS_STYLE[featured.type]}`}>{NEWS_ICON[featured.type]} {NEWS_TAG[featured.type]}</span>
               <span className="text-[10px] text-muted-foreground flex items-center gap-1"><Calendar size={9}/> {featured.date}</span>
             </div>
             <h2 className="text-xl font-bold text-foreground leading-snug" style={{fontFamily:"'Spectral',serif"}}>{featured.title}</h2>
@@ -858,18 +872,18 @@ function NewsTab() {
         {rest.map(item=>{
           const gm=item.game?GAMES[item.game]:null;
           return (
-            <div key={item.id} className="group flex gap-4 bg-card border border-border rounded-lg p-4 hover:border-white/12 transition-all duration-200 cursor-pointer">
+            <div key={item.title} className="flex gap-4 bg-card border border-border rounded-lg p-4">
               <div className="flex-shrink-0 w-12 h-16 rounded overflow-hidden bg-muted">
                 {gm?<img src={gm.cover} alt={item.game} loading="lazy" decoding="async" className="w-full h-full object-cover"/>:<div className="w-full h-full flex items-center justify-center"><Newspaper size={16} className="text-muted-foreground/40"/></div>}
               </div>
               <div className="flex-1 min-w-0 flex flex-col gap-1.5">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[9px] font-medium border ${NEWS_STYLE[item.type]}`}>{NEWS_ICON[item.type]} {item.tag}</span>
+                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[9px] font-medium border ${NEWS_STYLE[item.type]}`}>{NEWS_ICON[item.type]} {NEWS_TAG[item.type]}</span>
                   {gm&&<span className="text-[9px] truncate" style={{color:gm.accent}}>{item.game}</span>}
                   <span className="text-[9px] text-muted-foreground ml-auto flex items-center gap-1 shrink-0"><Calendar size={8}/> {item.date}</span>
                 </div>
-                <h3 className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors" style={{fontFamily:"'Spectral',serif"}}>{item.title}</h3>
-                <p className="text-[11px] text-muted-foreground leading-relaxed line-clamp-2">{item.body}</p>
+                <h3 className="text-sm font-semibold text-foreground" style={{fontFamily:"'Spectral',serif"}}>{item.title}</h3>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">{item.body}</p>
               </div>
             </div>
           );
