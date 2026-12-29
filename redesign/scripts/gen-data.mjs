@@ -301,9 +301,7 @@ const QUESTS = quests.map((q) => ({
   ...(q.region ? { region: q.region } : {}),
   ...(hasRealVideo(q.video) ? { video: q.video } : {}),
   ...(hasSteps(q) ? { steps: q.walkthrough.length } : {}),
-  // No source data yet for which quests are missable — defaults to false/
-  // omitted until real per-quest data is authored (see quest-guide-
-  // improvement-spec-2026-07-15.md).
+  // Only set on quests a published guide confirms can be missed.
   ...(q.missable ? { missable: true, ...(q.missableWindow ? { missableWindow: q.missableWindow } : {}) } : {}),
 }));
 
