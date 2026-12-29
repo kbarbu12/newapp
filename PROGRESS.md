@@ -7,6 +7,16 @@
 
 ---
 
+## 2026-12-29 — site check: top 4 fixes (v2.10.0)
+- A full site check listed 10 improvements; the owner picked the top 4, one PR
+  each: smaller, lazy-loaded covers (#497), forgiving search in
+  `redesign/src/app/search.ts` (#498), quest links via `?quest=<id>` (#499) and
+  progress backup/restore in Settings (#500).
+- Each PR: staging and prod builds plus headless QA (0 page errors), CI green
+  before merge.
+
+---
+
 ## 2026-10-28 — round 7: video-candidates review (v2.9.29)
 - The TODO was stale (0 search URLs left), so the review covered the 73
   title-check rows earlier rounds left unconfirmed, one PR per game
