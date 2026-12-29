@@ -7,6 +7,17 @@
 
 ---
 
+## 2026-12-29 (2) — site check: improvements 6 to 10 (v2.11.0)
+- One PR each: quest page (#503), phone layout (#504), welcome popup and
+  mistake reports (#505), Home and News (#506), missable quests 19 → 80 (#507).
+- News is now hand-written in `redesign/src/news.ts`, no longer built from the
+  changelog. Mistake reports open a pre-filled GitHub issue.
+- Improvement 5 (Google visibility) and the follow-ups are in `CHECKLIST.md`.
+- Each PR: staging and prod builds plus headless QA on desktop and phone
+  (0 page errors), CI green before merge.
+
+---
+
 ## 2026-12-29 — site check: top 4 fixes (v2.10.0)
 - A full site check listed 10 improvements; the owner picked the top 4, one PR
   each: smaller, lazy-loaded covers (#497), forgiving search in

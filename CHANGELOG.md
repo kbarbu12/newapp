@@ -2,8 +2,24 @@
 
 Prod (`main`) deploys, newest first. Each entry lists the shipped PR(s) and a
 short summary of what changed. See `DEPLOY.md` for the staging → prod flow.
+The site's News tab is separate: add visitor-facing changes, in plain language,
+to `redesign/src/news.ts`.
 
 ## 2026-12-29
+
+- **More missable-quest warnings** — `v2.11.0` minor (#507).
+  - 61 more quests now warn you before they're lost for good, 80 in total.
+    Most are in The Witcher 3. Reason of State's cut-off is corrected.
+- **Easier to use on a phone** — `v2.11.0` minor (#504).
+  - Bigger text and buttons, and search sits near the top of the Library.
+- **Better quest pages** — `v2.11.0` minor (#503).
+  - The steps show sooner, with links to the next quest and related quests.
+- **Fresh Home and News** — `v2.11.0` minor (#506).
+  - Quest of the Week changes every week, and News is written for visitors.
+- **Report a mistake, simpler welcome** — `v2.11.0` minor (#505).
+  - Every quest has a link to report a mistake (needs a GitHub account). The
+    welcome popup no longer offers reminders that didn't work.
+- **Checklist updated** — `v2.11.0` (#508).
 
 - **Every quest has its own link** — `v2.10.0` minor (#499).
   - Share or bookmark any quest, and press Back to close it and return to

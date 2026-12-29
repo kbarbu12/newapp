@@ -31,10 +31,30 @@
 - [x] Smarter Quest Assistant chatbot — replaced the random canned replies with a client-side retrieval engine (`redesign/src/app/chatEngine.ts`) that answers from the real quest dataset: specific-quest breakdowns (summary, tip, reward, walkthrough, video link), live counts, and difficulty/length/game listings
 - [x] Mobile layout: enlarged the bottom tab bar and lifted the chat widget above it so they no longer overlap
 
-## 🚧 Quest Detail Pages (current focus)
+## 🔧 Website improvements (December 2026 site check)
+- [x] 1. Faster loading (#497, live in v2.10.0)
+- [x] 2. Smarter search (#498, live in v2.10.0)
+- [x] 3. A link for every quest (#499, live in v2.10.0)
+- [x] 4. Back up and restore progress (#500, live in v2.10.0)
+- [ ] 5. Get quest pages found on Google (see Phase 3 and Phase 4 below)
+- [x] 6. Mark more missable quests: 19 → 80, each cut-off confirmed by a guide (#507, live in v2.11.0)
+- [x] 7. Phone layout: bigger text and buttons, search higher up (#504, live in v2.11.0)
+- [x] 8. Quest page: steps higher up, next quest and related quests (#503, live in v2.11.0)
+- [x] 9. Home and News: Quest of the Week changes weekly, News written for visitors (#506, live in v2.11.0)
+- [x] 10. Welcome popup fixed, and a "report a mistake" link (#505, live in v2.11.0)
+
+Follow-ups:
+- [ ] Real quest reminders (parked: needs a server)
+- [ ] Missable quests still to settle, because guides disagree or give no clear cut-off:
+      Cyberpunk 2077 side jobs that can fail, Elden Ring's Dung Eater and several DLC
+      characters, Baldur's Gate 3's Find Zevlor
+- [ ] Baldur's Gate 3 "Rescue the Trapped Man" (#970): the text describes a spider ambush near the
+      Blighted Village, but guides describe Benryn at Waukeen's Rest. Check and rewrite
+
+## 🚧 Quest Detail Pages
 - [x] **Phase 1 — Core detail page**: clickable cards → `#quest-42` hash URL → detail view, back button support, shareable links
-- [ ] **Phase 2 — Sidebar extras**: related quests from same game, "Buy this game" buttons (placeholder links until affiliate signup)
-- [ ] **Phase 3 — SEO polish**: per-quest page title + meta description, game grouping headers in "All games" view
+- [ ] **Phase 2 — Sidebar extras**: ~~related quests from same game~~ (done, #503), "Buy this game" buttons (placeholder links until affiliate signup)
+- [ ] **Phase 3 — SEO polish**: ~~per-quest page title~~ (done, #499), per-quest meta description, game grouping headers in "All games" view
 - [ ] **Phase 4 — Static quest pages**: generate real static HTML pages per quest for full Google indexing (do once site gains traction)
 
 ## 📋 Backlog
@@ -63,7 +83,7 @@
 - [ ] Sign up for Amazon Associates / GOG affiliate program
 - [ ] Swap placeholder buy-links for real affiliate links
 - [ ] Apply for Google AdSense (needs traffic first)
-- [ ] Quest completed tracker (localStorage)
+- [x] Quest completed tracker (localStorage)
 - [ ] Add more games (Skyrim, Dark Souls, Dragon Age)
 
 ## 🧭 Coverage Protocol (apply to every game)
