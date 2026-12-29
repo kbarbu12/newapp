@@ -167,6 +167,19 @@ function StatsStrip({ points, questsDone, streak, achievements }:{ points:number
   );
 }
 
+// The site has no server, so reports open a pre-filled issue on the project's
+// public GitHub page.
+function ReportLink({ quest, className="" }:{ quest?:Quest; className?:string }){
+  const params = new URLSearchParams(quest
+    ? { title:`Mistake in "${quest.title}" (${quest.game})`, body:`Quest: https://kbarbu12.github.io/newapp/?quest=${quest.id}\n\nWhat's wrong, and what should it say?\n\n` }
+    : { title:"Feedback: ", body:"What went wrong, or what would you like to see?\n\n" });
+  return (
+    <a href={`https://github.com/kbarbu12/newapp/issues/new?${params}`} target="_blank" rel="noopener noreferrer" className={`text-xs hover:underline ${className}`}>
+      {quest ? "Report a mistake in this quest" : "Send feedback"} <span aria-hidden>↗</span>
+    </a>
+  );
+}
+
 function SectionEyebrow({ children, icon }: { children:React.ReactNode; icon?:React.ReactNode }) {
   return (
     <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
@@ -418,6 +431,10 @@ function QuestDetail({ quest, onClose, onSave, saved, onComplete, completed, com
           <button onClick={()=>onOpenGame(quest.game)} className="flex items-center gap-1.5 self-start py-1.5 text-left text-xs font-semibold text-primary hover:underline">
             All {quest.game} quests <ArrowRight size={12} className="shrink-0"/>
           </button>
+          <div className="text-xs text-muted-foreground">
+            <ReportLink quest={quest} className="inline-block py-1 text-foreground"/>
+            <span className="block">Opens GitHub. You need a free account to post, and reports are public.</span>
+          </div>
         </aside>
       </div>
 
@@ -1288,6 +1305,12 @@ function SettingsTab({
           <button onClick={()=>{ if(confirm("Reset all quest and step progress? This can't be undone.")) onResetProgress(); }} className="px-3 py-1.5 rounded-lg border border-destructive/40 text-destructive text-xs font-medium hover:bg-destructive/10 transition-colors">Reset</button>
         </SettingsRow>
       </SettingsSection>
+
+      <SettingsSection title="Feedback">
+        <SettingsRow label="Report a problem or share an idea" hint="Opens GitHub. You need a free account to post, and reports are public. To report a quest, use the link on its page.">
+          <ReportLink className="inline-block px-3 py-1.5 rounded-lg bg-secondary border border-border font-medium text-foreground whitespace-nowrap"/>
+        </SettingsRow>
+      </SettingsSection>
     </div>
   );
 }
@@ -1354,35 +1377,30 @@ const CHAT_EXAMPLES=[
   "Recommend some short Cyberpunk quests",
 ];
 
-// F11 — first-visit welcome sheet: Add to Home Screen + Enable reminders.
-function WelcomeSheet({ onDismiss, canInstall, onInstall }:{ onDismiss:()=>void; canInstall:boolean; onInstall:()=>void }){
-  const [remState,setRemState]=useState<"idle"|"on"|"off">("idle");
-  const enableReminders=async()=>{
-    if(!("Notification" in window)){ setRemState("off"); return; }
-    try { const r=await Notification.requestPermission(); setRemState(r==="granted"?"on":"off"); }
-    catch { setRemState("off"); }
-  };
+// F11 — first-visit welcome sheet: what the site does, plus Add to Home Screen
+// where the browser supports it.
+function WelcomeSheet({ onDismiss, onBrowse, canInstall, onInstall }:{ onDismiss:()=>void; onBrowse:()=>void; canInstall:boolean; onInstall:()=>void }){
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div className="absolute inset-0 bg-black/60" onClick={onDismiss}/>
-      <div className="relative w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl border p-5 flex flex-col gap-4" style={{ background:"#15161d", borderColor:"#262730" }}>
+      <div className="relative w-full sm:max-w-sm rounded-t-2xl sm:rounded-2xl border border-border bg-card p-5 flex flex-col gap-4">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0" style={{ background:"#241c0d", color:"#e6b45a" }} aria-hidden>⚔</div>
           <div>
             <h2 className="text-lg font-bold text-text-hi" style={{ fontFamily:"'Spectral',serif" }}>Welcome, adventurer</h2>
-            <p className="text-xs text-muted-foreground">Install RPG Quest Guide for quick access. Back up your progress any time in Settings.</p>
+            <p className="text-xs text-muted-foreground">Find a quest, follow its steps and tick it off. Your progress stays in this browser, and you can back it up in Settings.</p>
           </div>
         </div>
         <div className="flex flex-col gap-2">
+          <button onClick={onBrowse} className="w-full py-2.5 rounded-lg text-sm font-semibold bg-primary text-primary-foreground" style={{ fontFamily:"'Spectral',serif" }}>
+            Browse quests
+          </button>
           {canInstall && (
-            <button onClick={()=>{ onInstall(); onDismiss(); }} className="w-full py-2.5 rounded-lg text-sm font-semibold" style={{ background:"#c5933a", color:"#171208", fontFamily:"'Spectral',serif" }}>
+            <button onClick={()=>{ onInstall(); onDismiss(); }} className="w-full py-2.5 rounded-lg text-sm font-medium border border-border text-foreground">
               Add to Home Screen
             </button>
           )}
-          <button onClick={enableReminders} className="w-full py-2.5 rounded-lg text-sm font-medium border" style={{ borderColor:"#212228", color:remState==="on"?"#6bbf8a":"#cbc9c3" }}>
-            {remState==="on" ? "✓ Reminders enabled" : remState==="off" ? "Reminders unavailable" : "Enable reminders"}
-          </button>
-          <button onClick={onDismiss} className="w-full py-2 text-xs" style={{ color:"#77767c" }}>Not now</button>
+          <button onClick={onDismiss} className="w-full py-2 text-xs text-muted-foreground">Not now</button>
         </div>
       </div>
     </div>
@@ -2283,6 +2301,7 @@ export default function App() {
           <div className="flex items-center gap-2"><Swords size={13} className="text-primary"/><span className="text-sm font-semibold" style={{fontFamily:"'Spectral',serif"}}>RPG Quest Guide</span></div>
           <div className="flex flex-col sm:items-end gap-1">
             <p className="text-[10px] text-muted-foreground/50">Fan-made · Not affiliated with any publisher or developer.</p>
+            <ReportLink className="py-1 text-muted-foreground"/>
           </div>
         </div>
       </footer>
@@ -2298,9 +2317,9 @@ export default function App() {
         </DialogContent>
       </Dialog>
 
-      {/* F11 — first-visit PWA / notification welcome sheet; waits until a quest
+      {/* F11 — first-visit welcome sheet; waits until a quest
           opened from a shared link is closed */}
-      {!welcomeDismissed && !openQuest && <WelcomeSheet onDismiss={dismissWelcome} canInstall={!!installPrompt} onInstall={promptInstall}/>}
+      {!welcomeDismissed && !openQuest && <WelcomeSheet onDismiss={dismissWelcome} onBrowse={()=>{ dismissWelcome(); goTo("browse"); }} canInstall={!!installPrompt} onInstall={promptInstall}/>}
     </div>
     </OpenQuestContext.Provider>
   );
