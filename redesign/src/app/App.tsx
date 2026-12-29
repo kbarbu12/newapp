@@ -542,7 +542,7 @@ function GameGallery({ selectedGame, onSelect, completedIds }: { selectedGame:st
               className={`relative flex-shrink-0 w-36 sm:w-28 rounded-lg overflow-hidden border transition-all duration-200 ${sel?"border-primary scale-105 shadow-xl":"border-border hover:border-white/20 hover:scale-[1.03]"}`}>
               {/* Image carries the aspect ratio in normal flow (not absolute) so
                   Safari sizes it on first paint; overlays layer over it. */}
-              <img src={meta.cover} alt={name} onError={retryCover} className="block w-full object-cover" style={{aspectRatio:"2/3"}}/>
+              <img src={meta.cover} alt={name} onError={retryCover} loading="lazy" decoding="async" className="block w-full object-cover" style={{aspectRatio:"2/3"}}/>
               <div className="absolute inset-0" style={{background:"linear-gradient(to top,rgba(0,0,0,.92) 40%,rgba(0,0,0,.15))"}}/>
               {sel&&<div className="absolute inset-0 opacity-25" style={{background:meta.gradient}}/>}
               {sel&&<div className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full" style={{backgroundColor:meta.accent}}/>}
@@ -707,7 +707,7 @@ function HomeTab({ onGoTo, savedIds, onSave, points, questsDone, streak, achieve
                 <div key={item.id} className="group flex flex-col bg-card border border-border rounded-lg overflow-hidden hover:border-white/12 transition-all duration-200 cursor-pointer">
                   {gm && (
                     <div className="relative h-24 overflow-hidden bg-muted">
-                      <img src={gm.cover} alt={item.game} className="w-full h-full object-cover object-top"/>
+                      <img src={gm.cover} alt={item.game} loading="lazy" decoding="async" className="w-full h-full object-cover object-top"/>
                       <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent"/>
                       <div className="absolute bottom-2 left-3">
                         <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[9px] font-medium border ${NEWS_STYLE[item.type]}`}>
@@ -749,7 +749,7 @@ function HomeTab({ onGoTo, savedIds, onSave, points, questsDone, streak, achieve
                   className="group relative rounded-lg overflow-hidden border border-border hover:border-white/25 hover:scale-[1.04] transition-all duration-200 shadow-sm"
                   aria-label={name}
                 >
-                  <img src={meta.cover} alt={name} onError={retryCover} className="block w-full object-cover transition-transform duration-300 group-hover:scale-105" style={{aspectRatio:"2/3"}}/>
+                  <img src={meta.cover} alt={name} onError={retryCover} loading="lazy" decoding="async" className="block w-full object-cover transition-transform duration-300 group-hover:scale-105" style={{aspectRatio:"2/3"}}/>
                   <div className="absolute inset-0" style={{background:"linear-gradient(to top,rgba(0,0,0,.9) 35%,rgba(0,0,0,.2) 100%)"}}/>
                   <div className="absolute bottom-0 inset-x-0 p-2.5">
                     <div className="text-[9px] font-bold tracking-widest uppercase group-hover:text-white transition-colors" style={{color:meta.accent}}>{meta.abbr}</div>
@@ -835,7 +835,7 @@ function NewsTab() {
           return (
             <div key={item.id} className="group flex gap-4 bg-card border border-border rounded-lg p-4 hover:border-white/12 transition-all duration-200 cursor-pointer">
               <div className="flex-shrink-0 w-12 h-16 rounded overflow-hidden bg-muted">
-                {gm?<img src={gm.cover} alt={item.game} className="w-full h-full object-cover"/>:<div className="w-full h-full flex items-center justify-center"><Newspaper size={16} className="text-muted-foreground/40"/></div>}
+                {gm?<img src={gm.cover} alt={item.game} loading="lazy" decoding="async" className="w-full h-full object-cover"/>:<div className="w-full h-full flex items-center justify-center"><Newspaper size={16} className="text-muted-foreground/40"/></div>}
               </div>
               <div className="flex-1 min-w-0 flex flex-col gap-1.5">
                 <div className="flex items-center gap-2 flex-wrap">
